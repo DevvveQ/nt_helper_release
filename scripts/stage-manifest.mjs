@@ -73,7 +73,7 @@ export async function stageManifest({ directory, tag, commit, timestamp, addonIn
     buildTime: new Date(timestamp * 1000).toISOString(),
     expiresAt: new Date(addonInfo.expireTime * 1000).toISOString(),
     runId,
-    source: `weq-devs/nt_helper@${commit}`,
+    source: `${process.env.SOURCE_REPO ?? 'DevvveQ/nt_helper'}@${commit}`,
     dressKeySeed: commit,
     platforms,
     authorization,

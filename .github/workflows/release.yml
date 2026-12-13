@@ -27,8 +27,8 @@ permissions:
   contents: write
 
 env:
-  SOURCE_REPO: weq-devs/nt_helper
-  RELEASE_REPO: weq-devs/nt_helper_release
+  SOURCE_REPO: ${{ github.repository_owner }}/nt_helper
+  RELEASE_REPO: ${{ github.repository }}
 
 jobs:
   validate:
@@ -489,7 +489,7 @@ jobs:
         run: |
           set -euo pipefail
           cat > NOTES.md <<'EOF'
-          nt_helper 原生产物的自动发布（来源 weq-devs/nt_helper）。
+          nt_helper 原生产物的自动发布（来源 ${{ env.SOURCE_REPO }}）。
 
           - 5 个平台的 `nt_helper.node`
           - 5 个平台的小型原生权限助手（不含 Node/Electron，需显式安装授权）
