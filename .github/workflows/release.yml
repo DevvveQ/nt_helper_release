@@ -309,7 +309,19 @@ jobs:
           # 不公开 cargo 的源码诊断片段，也不把这些日志作为 artifact 上传。
           if ! npm run build -- --target "${{ matrix.target }}" > "$RUNNER_TEMP/native-build.log" 2>&1; then
             codes=$(grep -oE 'error\[E[0-9]+\]|LNK[0-9]{4}|error: aborting|undefined reference|OutOfMemory|Cannot find' "$RUNNER_TEMP/native-build.log" | sort -u | head -n 12 | tr '\n' ' ' || true)
-            echo "::error::Native addon build failed (${codes:-no-code}); private diagnostics are not published."
+            pub_imports=$(grep -oE 'windows_sys::[A-Za-z0-9_:]+' "$RUNNER_TEMP/native-build.log" | sort -u | head -n 8 | tr '\n' ' ' || true)
+            tags=""
+            if grep -qiE 'panicked at' "$RUNNER_TEMP/native-build.log"; then tags="$tags panic"; fi
+            if grep -qiE 'linking with .* failed|collect2: error|ld\.lld|link\.exe' "$RUNNER_TEMP/native-build.log"; then tags="$tags linker"; fi
+            if grep -qiE 'error: (unknown|invalid|expected).*(operand|instruction|register|asm)|inline assembly' "$RUNNER_TEMP/native-build.log"; then tags="$tags asm"; fi
+            if grep -qiE 'error occurred in cc-rs|ToolExecError' "$RUNNER_TEMP/native-build.log"; then tags="$tags cc"; fi
+            if grep -qiE 'openssl' "$RUNNER_TEMP/native-build.log"; then tags="$tags openssl"; fi
+            if grep -qiE 'libpcap|pcap' "$RUNNER_TEMP/native-build.log"; then tags="$tags pcap"; fi
+            if grep -qiE 'napi|Internal Error|Build failed' "$RUNNER_TEMP/native-build.log"; then tags="$tags napi"; fi
+            if grep -qiE 'out of memory|signal: 9|killed' "$RUNNER_TEMP/native-build.log"; then tags="$tags oom"; fi
+            if grep -qiE 'run custom build command' "$RUNNER_TEMP/native-build.log"; then tags="$tags build-rs"; fi
+            if grep -qiE 'error: could not compile' "$RUNNER_TEMP/native-build.log"; then tags="$tags rustc"; fi
+            echo "::error::Native addon build failed (${codes:-no-code}; tags:${tags:- none}; pub:${pub_imports:- none}); private diagnostics are not published."
             exit 1
           fi
           if ! node scripts/build-authorization-helper.mjs > "$RUNNER_TEMP/helper-build.log" 2>&1; then
