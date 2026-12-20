@@ -436,6 +436,8 @@ jobs:
 
       - name: Verify native pair without elevation or QQ
         shell: bash
+        env:
+          NBP_TRACE_STAGE: '1'
         run: |
           platform="${{ matrix.asset }}"
           node .release-tools/scripts/verify-platform.mjs out "${platform#nt_helper-}" "${{ needs.prepare.outputs.build_timestamp }}"

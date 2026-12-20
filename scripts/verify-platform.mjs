@@ -6,38 +6,45 @@ import { PLATFORMS, helperAsset, validateBuildInfo } from './release-contract.mj
 
 const [directory, platform, rawTimestamp] = process.argv.slice(2);
 let stage = 'init';
+const mark = (s) => {
+  stage = s;
+  if (process.env.NBP_TRACE_STAGE === '1') {
+    process.stderr.write(`[verify-stage] ${s}\n`);
+  }
+};
 try {
   const target = PLATFORMS[platform];
   if (!target || `${process.platform}-${process.arch}` !== platform)
     throw new Error('发布验证必须在匹配目标的原生 runner 上运行');
   const timestamp = Number(rawTimestamp);
   const helper = resolve(directory, helperAsset(platform));
-  stage = 'helper-exec';
+  mark('helper-exec');
   const info = JSON.parse(
     execFileSync(helper, ['build-info'], { encoding: 'utf8', timeout: 5000, maxBuffer: 16384 }),
   );
-  stage = 'helper-validate';
+  mark('helper-validate');
   validateBuildInfo(info, timestamp, target);
-  stage = 'fragment-read';
+  mark('fragment-read');
   const fragment = JSON.parse(
     await readFile(resolve(directory, `authorization-${platform}.json`), 'utf8'),
   );
   const metadata = fragment.authorization?.[platform];
-  stage = 'fragment-mismatch';
+  mark('fragment-mismatch');
   for (const key of ['protocol', 'target', 'buildTime', 'expireTime', 'validitySecs', 'isDev'])
     if (metadata?.[key] !== info[key]) throw new Error('助手清单与真实产物不一致');
-  stage = 'addon-load';
+  mark('addon-load');
   const addon = createRequire(import.meta.url)(resolve(directory, `nt_helper-${platform}.node`));
-  stage = 'addon-info';
+  mark('addon-info');
   const addonInfo = addon.getBuildInfo();
   validateBuildInfo(addonInfo, timestamp);
   if (addonInfo.expireTime !== info.expireTime) {
-    stage = 'expire-mismatch';
+    mark('expire-mismatch');
     throw new Error('有效期不一致');
   }
+  mark('init-status-call');
   const initStatus = addon.getInitStatus();
   if (initStatus !== 0) {
-    stage = `init-status:${initStatus}`;
+    mark(`init-status:${initStatus}`);
     throw new Error('普通原生模块不可用');
   }
   console.log(`已验证 ${platform} 的两个原生产物，仅查询构建信息，未安装服务或访问 QQ`);
