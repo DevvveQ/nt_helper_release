@@ -308,33 +308,33 @@ jobs:
           set -euo pipefail
           # 不公开 cargo 的源码诊断片段，也不把这些日志作为 artifact 上传。
           if ! npm run build -- --target "${{ matrix.target }}" > "$RUNNER_TEMP/native-build.log" 2>&1; then
-            codes=$(grep -oE 'error\[E[0-9]+\]|LNK[0-9]{4}|error: aborting|undefined reference|OutOfMemory|Cannot find' "$RUNNER_TEMP/native-build.log" | sort -u | head -n 12 | tr '\n' ' ' || true)
-            pub_imports=$(grep -oE 'windows_sys::[A-Za-z0-9_:]+' "$RUNNER_TEMP/native-build.log" | sort -u | head -n 8 | tr '\n' ' ' || true)
+            clean_log="$RUNNER_TEMP/native-build-clean.log"
+            sed -E $'s/\x1b\\[[0-9;]*[A-Za-z]//g' "$RUNNER_TEMP/native-build.log" > "$clean_log" || cp "$RUNNER_TEMP/native-build.log" "$clean_log"
+            codes=$(grep -oE 'error\[E[0-9]+\]|LNK[0-9]{4}|error: aborting|undefined reference|OutOfMemory|Cannot find' "$clean_log" | sort -u | head -n 12 | tr '\n' ' ' || true)
+            pub_imports=$(grep -oE 'windows_sys::[A-Za-z0-9_:]+' "$clean_log" | sort -u | head -n 8 | tr '\n' ' ' || true)
+            missing=$(grep -oE 'cannot find [a-z]+ `[A-Za-z0-9_]+`' "$clean_log" | sort -u | head -n 6 | tr '\n' '; ' || true)
+            crate_bucket=$(grep -oE 'could not compile `(ninebird-[a-z-]+|nt-helper|[a-z0-9_-]+)`' "$clean_log" | head -n 1 | sed -E 's/.*`([^`]+)`.*/\1/' || true)
+            case "$crate_bucket" in
+              ninebird-*|nt-helper) ;;
+              "") crate_bucket="unknown" ;;
+              *) crate_bucket="other" ;;
+            esac
+            ld_flags=""
+            ld_ctx=$(grep -iE -B 3 -A 6 'collect2: error|linking with .* failed|ld\.lld|aarch64-linux-gnu-ld' "$clean_log" | head -n 20 || true)
+            for kw in section align phdr lto format pic pie got plt tls eh_frame build-id stack archive option command fatal internal "cannot open" corrupt version script orphan reloc textrel sysroot unrecognized unsupported mismatch duplicate overflow truncate range "exit status: 1" "exit status: 137" "exit status: 139" "error adding symbols" "no such file"; do
+              if printf '%s\n' "$ld_ctx" | grep -qiF "$kw"; then ld_flags="$ld_flags ${kw// /-}"; fi
+            done
             tags=""
-            if grep -qiE 'panicked at' "$RUNNER_TEMP/native-build.log"; then tags="$tags panic"; fi
-            if grep -qiE 'linking with .* failed|collect2: error|ld\.lld|link\.exe' "$RUNNER_TEMP/native-build.log"; then tags="$tags linker"; fi
-            if grep -qiE 'error: (unknown|invalid|expected).*(operand|instruction|register|asm)|inline assembly' "$RUNNER_TEMP/native-build.log"; then tags="$tags asm"; fi
-            if grep -qiE 'error occurred in cc-rs|ToolExecError' "$RUNNER_TEMP/native-build.log"; then tags="$tags cc"; fi
-            if grep -qiE 'openssl' "$RUNNER_TEMP/native-build.log"; then tags="$tags openssl"; fi
-            if grep -qiE 'libpcap|pcap' "$RUNNER_TEMP/native-build.log"; then tags="$tags pcap"; fi
-            if grep -qiE 'napi|Internal Error|Build failed' "$RUNNER_TEMP/native-build.log"; then tags="$tags napi"; fi
-            if grep -qiE 'out of memory|signal: 9|killed' "$RUNNER_TEMP/native-build.log"; then tags="$tags oom"; fi
-            if grep -qiE 'run custom build command' "$RUNNER_TEMP/native-build.log"; then tags="$tags build-rs"; fi
-            if grep -qiE 'error: could not compile' "$RUNNER_TEMP/native-build.log"; then tags="$tags rustc"; fi
-            if grep -qiE 'relocation R_' "$RUNNER_TEMP/native-build.log"; then tags="$tags reloc"; fi
-            if grep -qiE 'R_AARCH64_' "$RUNNER_TEMP/native-build.log"; then tags="$tags r-aarch64"; fi
-            if grep -qiE 'file in wrong format|incompatible' "$RUNNER_TEMP/native-build.log"; then tags="$tags wrong-fmt"; fi
-            if grep -qiE 'multiple definition' "$RUNNER_TEMP/native-build.log"; then tags="$tags multi-def"; fi
-            if grep -qiE 'cannot find -l' "$RUNNER_TEMP/native-build.log"; then tags="$tags missing-lib"; fi
-            if grep -qiE 'signal 9|SIGKILL' "$RUNNER_TEMP/native-build.log"; then tags="$tags sig9"; fi
-            if grep -qiE 'signal 11|SIGSEGV' "$RUNNER_TEMP/native-build.log"; then tags="$tags sig11"; fi
-            if grep -qiE 'out of range|truncated to fit' "$RUNNER_TEMP/native-build.log"; then tags="$tags range"; fi
-            if grep -qiE 'version script|version node' "$RUNNER_TEMP/native-build.log"; then tags="$tags ver-script"; fi
-            if grep -qiE 'bad value|invalid' "$RUNNER_TEMP/native-build.log"; then tags="$tags bad-val"; fi
-            if grep -qiE 'undefined symbol' "$RUNNER_TEMP/native-build.log"; then tags="$tags undef-sym"; fi
-            if grep -qiE 'No space left' "$RUNNER_TEMP/native-build.log"; then tags="$tags no-space"; fi
-            if grep -qiE 'exit status: 1' "$RUNNER_TEMP/native-build.log"; then tags="$tags exit1"; fi
-            echo "::error::Native addon build failed (${codes:-no-code}; tags:${tags:- none}; pub:${pub_imports:- none}); private diagnostics are not published."
+            if grep -qiE 'panicked at' "$clean_log"; then tags="$tags panic"; fi
+            if grep -qiE 'linking with .* failed|collect2: error|ld\.lld|link\.exe' "$clean_log"; then tags="$tags linker"; fi
+            if grep -qiE 'error: (unknown|invalid|expected).*(operand|instruction|register|asm)|inline assembly' "$clean_log"; then tags="$tags asm"; fi
+            if grep -qiE 'error occurred in cc-rs|ToolExecError' "$clean_log"; then tags="$tags cc"; fi
+            if grep -qiE 'out of memory|signal: 9|SIGKILL' "$clean_log"; then tags="$tags sig9"; fi
+            if grep -qiE 'signal: 11|SIGSEGV' "$clean_log"; then tags="$tags sig11"; fi
+            if grep -qiE 'No space left' "$clean_log"; then tags="$tags no-space"; fi
+            if grep -qiE 'run custom build command' "$clean_log"; then tags="$tags build-rs"; fi
+            if grep -qiE 'error: could not compile' "$clean_log"; then tags="$tags rustc"; fi
+            echo "::error::Native addon build failed (${codes:-no-code}; crate:${crate_bucket}; tags:${tags:- none}; ld:${ld_flags:- none}; missing:${missing:- none}; pub:${pub_imports:- none}); private diagnostics are not published."
             exit 1
           fi
           if ! node scripts/build-authorization-helper.mjs > "$RUNNER_TEMP/helper-build.log" 2>&1; then
