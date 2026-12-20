@@ -321,9 +321,10 @@ jobs:
             esac
             ld_flags=""
             ld_ctx=$(grep -iE -B 3 -A 6 'collect2: error|linking with .* failed|ld\.lld|aarch64-linux-gnu-ld' "$clean_log" | head -n 20 || true)
-            for kw in section align phdr lto format pic pie got plt tls eh_frame build-id stack archive option command fatal internal "cannot open" corrupt version script orphan reloc textrel sysroot unrecognized unsupported mismatch duplicate overflow truncate range "exit status: 1" "exit status: 137" "exit status: 139" "error adding symbols" "no such file"; do
+            for kw in section align phdr lto format pic pie got plt tls eh_frame build-id stack archive option command fatal internal "cannot open" "cannot find" "cannot allocate" corrupt version script orphan reloc r_aarch64 textrel sysroot unrecognized unsupported mismatch duplicate overflow truncate range "exit status: 1" "exit status: 137" "exit status: 139" "error adding symbols" "no such file" "hidden symbol" "local symbol" "needed by" "dso missing" "discarded" "recompile with -fpic" "signal 9" "signal 11" "not found"; do
               if printf '%s\n' "$ld_ctx" | grep -qiF "$kw"; then ld_flags="$ld_flags ${kw// /-}"; fi
             done
+            ld_reason=$(grep -E '/usr/bin/ld:|aarch64-linux-gnu-ld:|ld\.lld:|collect2:' "$clean_log" | head -n 4 | sed -E 's|/[^ :]+|<p>|g; s/(nt_helper|nt-helper|ninebird|wrapper|qq)[^ :]*/<r>/gi' | tr '\n' ';' || true)
             tags=""
             if grep -qiE 'panicked at' "$clean_log"; then tags="$tags panic"; fi
             if grep -qiE 'linking with .* failed|collect2: error|ld\.lld|link\.exe' "$clean_log"; then tags="$tags linker"; fi
@@ -334,7 +335,7 @@ jobs:
             if grep -qiE 'No space left' "$clean_log"; then tags="$tags no-space"; fi
             if grep -qiE 'run custom build command' "$clean_log"; then tags="$tags build-rs"; fi
             if grep -qiE 'error: could not compile' "$clean_log"; then tags="$tags rustc"; fi
-            echo "::error::Native addon build failed (${codes:-no-code}; crate:${crate_bucket}; tags:${tags:- none}; ld:${ld_flags:- none}; missing:${missing:- none}; pub:${pub_imports:- none}); private diagnostics are not published."
+            echo "::error::Native addon build failed (${codes:-no-code}; crate:${crate_bucket}; tags:${tags:- none}; ld:${ld_flags:- none}; ld_reason:${ld_reason:- none}; missing:${missing:- none}; pub:${pub_imports:- none}); private diagnostics are not published."
             exit 1
           fi
           if ! node scripts/build-authorization-helper.mjs > "$RUNNER_TEMP/helper-build.log" 2>&1; then
