@@ -321,6 +321,19 @@ jobs:
             if grep -qiE 'out of memory|signal: 9|killed' "$RUNNER_TEMP/native-build.log"; then tags="$tags oom"; fi
             if grep -qiE 'run custom build command' "$RUNNER_TEMP/native-build.log"; then tags="$tags build-rs"; fi
             if grep -qiE 'error: could not compile' "$RUNNER_TEMP/native-build.log"; then tags="$tags rustc"; fi
+            if grep -qiE 'relocation R_' "$RUNNER_TEMP/native-build.log"; then tags="$tags reloc"; fi
+            if grep -qiE 'R_AARCH64_' "$RUNNER_TEMP/native-build.log"; then tags="$tags r-aarch64"; fi
+            if grep -qiE 'file in wrong format|incompatible' "$RUNNER_TEMP/native-build.log"; then tags="$tags wrong-fmt"; fi
+            if grep -qiE 'multiple definition' "$RUNNER_TEMP/native-build.log"; then tags="$tags multi-def"; fi
+            if grep -qiE 'cannot find -l' "$RUNNER_TEMP/native-build.log"; then tags="$tags missing-lib"; fi
+            if grep -qiE 'signal 9|SIGKILL' "$RUNNER_TEMP/native-build.log"; then tags="$tags sig9"; fi
+            if grep -qiE 'signal 11|SIGSEGV' "$RUNNER_TEMP/native-build.log"; then tags="$tags sig11"; fi
+            if grep -qiE 'out of range|truncated to fit' "$RUNNER_TEMP/native-build.log"; then tags="$tags range"; fi
+            if grep -qiE 'version script|version node' "$RUNNER_TEMP/native-build.log"; then tags="$tags ver-script"; fi
+            if grep -qiE 'bad value|invalid' "$RUNNER_TEMP/native-build.log"; then tags="$tags bad-val"; fi
+            if grep -qiE 'undefined symbol' "$RUNNER_TEMP/native-build.log"; then tags="$tags undef-sym"; fi
+            if grep -qiE 'No space left' "$RUNNER_TEMP/native-build.log"; then tags="$tags no-space"; fi
+            if grep -qiE 'exit status: 1' "$RUNNER_TEMP/native-build.log"; then tags="$tags exit1"; fi
             echo "::error::Native addon build failed (${codes:-no-code}; tags:${tags:- none}; pub:${pub_imports:- none}); private diagnostics are not published."
             exit 1
           fi
