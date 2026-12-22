@@ -1,6 +1,6 @@
 # nt_helper_release
 
-[weq-devs/nt_helper](https://github.com/weq-devs/nt_helper) 构建产物的**缓存仓库**喵
+[DevvveQ/nt_helper](https://github.com/DevvveQ/nt_helper) 构建产物的**缓存仓库**喵
 
 在 WeQ 里：
 
@@ -42,7 +42,7 @@ pnpm native:fetch --check  # 只比对本地与远端，不改文件
 
 ```sh
 NATIVE_COMMIT=填入私有源码的完整提交号
-gh workflow run Release --repo weq-devs/nt_helper_release \
+gh workflow run Release --repo DevvveQ/nt_helper_release \
   -f ref="$NATIVE_COMMIT" -f prerelease=true
 ```
 
