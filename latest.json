@@ -1,44 +1,44 @@
 {
-  "tag": "nt-helper-20261218-4c2ede9",
-  "commit": "4c2ede9d259f67295d2f6a86f5f5f2e6ce0a0247",
-  "builtAt": "2026-12-18T20:17:31.457Z",
-  "buildTime": "2026-12-18T19:58:51.000Z",
-  "expiresAt": "2027-02-16T19:58:51.000Z",
-  "runId": "50376826406",
-  "source": "DevvveQ/nt_helper@4c2ede9d259f67295d2f6a86f5f5f2e6ce0a0247",
-  "dressKeySeed": "4c2ede9d259f67295d2f6a86f5f5f2e6ce0a0247",
+  "tag": "nt-helper-20261222-89579bd",
+  "commit": "89579bd6fd26cfcc3f83ae56800e54c93e5fca16",
+  "builtAt": "2026-12-22T23:38:31.238Z",
+  "buildTime": "2026-12-22T23:14:38.000Z",
+  "expiresAt": "2027-02-20T23:14:38.000Z",
+  "runId": "51195180876",
+  "source": "DevvveQ/nt_helper@89579bd6fd26cfcc3f83ae56800e54c93e5fca16",
+  "dressKeySeed": "89579bd6fd26cfcc3f83ae56800e54c93e5fca16",
   "platforms": {
     "win32-x64": {
       "asset": "nt_helper-win32-x64.node",
-      "sha256": "9570ae1719cb300d89c46f2045eb82251a8190dfb276e67c5fcfab238316ef6a",
-      "size": 16155648
+      "sha256": "eb4d88bdb0a418dbe481d2e98affae7727f1496b93281807f08be2a583a85cc3",
+      "size": 16308224
     },
     "linux-x64": {
       "asset": "nt_helper-linux-x64.node",
-      "sha256": "1bd949164f980a104b387e521bf59d27a58b03504f7ee506a9bc8a19e1efd1f4",
-      "size": 18944136
+      "sha256": "6d5f1fb6933d056c35f08404705be76288afb0fc089d4867499850f2a36aa6c7",
+      "size": 16338424
     },
     "linux-arm64": {
       "asset": "nt_helper-linux-arm64.node",
-      "sha256": "3c4de46db752c3c8ad0430eaff2d191a266855c694a35f91bb0df68e187ac221",
-      "size": 18134648
+      "sha256": "3265a7641455fb3b7f724ffa62692e49327a5b4e8486c3a75856edbce8bf7524",
+      "size": 14600784
     },
     "darwin-x64": {
       "asset": "nt_helper-darwin-x64.node",
-      "sha256": "5fcba6bf62fdf81087559acbce6d711f69c722a391c49c05a8b1dcea969c4759",
-      "size": 15041904
+      "sha256": "8b41fa2abab95d3564e414a66590170ff855898b4b3fb6010fd94a4c1fa5c0cb",
+      "size": 13093296
     },
     "darwin-arm64": {
       "asset": "nt_helper-darwin-arm64.node",
-      "sha256": "d5ca3958b2ed0361a3cda50dc41d2b7dd266a8397556105d835b5c966d6481a1",
-      "size": 13932992
+      "sha256": "1bd806959a0490506409fb1d16b2bd38f9afce03ad68e9ad87aa1140d5e4ec09",
+      "size": 11797936
     }
   },
   "authorization": {
     "win32-x64": {
       "asset": "weq-authorization-helper-win32-x64.exe",
-      "sha256": "761198bea350838c43eb3ee48a898442385f242e6c8fb4a2821087fc4ca9a9bf",
-      "size": 1327104,
+      "sha256": "1e0cae1d20689cbac791a21c8b8b6092d33f7402049469ee4f0bfe46ca728406",
+      "size": 1380864,
       "protocol": 2,
       "target": "x86_64-pc-windows-msvc",
       "capabilities": [
@@ -46,15 +46,15 @@
         "key-scan",
         "capture"
       ],
-      "buildTime": 1797623931,
-      "expireTime": 1802807931,
+      "buildTime": 1797981278,
+      "expireTime": 1803165278,
       "validitySecs": 5184000,
       "isDev": false
     },
     "linux-x64": {
       "asset": "weq-authorization-helper-linux-x64",
-      "sha256": "29d6e9430a8158a82046ec5282954d0ee026e41451cf648124b6286b6cb7e9c3",
-      "size": 1621320,
+      "sha256": "af5b6d2a8ad1ff80d655fa374eec2870186304d66e9635ea1b38bf577f4987ca",
+      "size": 1689696,
       "protocol": 2,
       "target": "x86_64-unknown-linux-gnu",
       "capabilities": [
@@ -62,15 +62,15 @@
         "key-scan",
         "capture"
       ],
-      "buildTime": 1797623931,
-      "expireTime": 1802807931,
+      "buildTime": 1797981278,
+      "expireTime": 1803165278,
       "validitySecs": 5184000,
       "isDev": false
     },
     "linux-arm64": {
       "asset": "weq-authorization-helper-linux-arm64",
-      "sha256": "8d689c6df6b8ffab4ab2e6973f9ee49042617dee0d0a4a8b91ce6fbe20c88247",
-      "size": 1517000,
+      "sha256": "d8a32dd8e9dbd690530fdfcf66476daae6184eab68a1c120093a7b0274fe03e5",
+      "size": 1583752,
       "protocol": 2,
       "target": "aarch64-unknown-linux-gnu",
       "capabilities": [
@@ -78,15 +78,15 @@
         "key-scan",
         "capture"
       ],
-      "buildTime": 1797623931,
-      "expireTime": 1802807931,
+      "buildTime": 1797981278,
+      "expireTime": 1803165278,
       "validitySecs": 5184000,
       "isDev": false
     },
     "darwin-x64": {
       "asset": "weq-authorization-helper-darwin-x64",
-      "sha256": "38247b0644617919c33b84c778453ad1ca910a5d78a192c136da63be0deb9539",
-      "size": 1133056,
+      "sha256": "1caad9ac3d19ac0f8349c208971ac3abd08f88ff7265c7775930bd9908278ae8",
+      "size": 1222192,
       "protocol": 2,
       "target": "x86_64-apple-darwin",
       "capabilities": [
@@ -94,15 +94,15 @@
         "key-scan",
         "capture"
       ],
-      "buildTime": 1797623931,
-      "expireTime": 1802807931,
+      "buildTime": 1797981278,
+      "expireTime": 1803165278,
       "validitySecs": 5184000,
       "isDev": false
     },
     "darwin-arm64": {
       "asset": "weq-authorization-helper-darwin-arm64",
-      "sha256": "c261cc7f08f9d4b4746e63e91200c18d7bdaba85664877d121c45c33f9d65abb",
-      "size": 1104672,
+      "sha256": "0b9f2759a6dc69c78cd9784390d28663fcd1f5142951fd0d46acc9d2577fdbaf",
+      "size": 1165904,
       "protocol": 2,
       "target": "aarch64-apple-darwin",
       "capabilities": [
@@ -110,8 +110,8 @@
         "key-scan",
         "capture"
       ],
-      "buildTime": 1797623931,
-      "expireTime": 1802807931,
+      "buildTime": 1797981278,
+      "expireTime": 1803165278,
       "validitySecs": 5184000,
       "isDev": false
     }
@@ -119,18 +119,18 @@
   "dress": {
     "bubble": {
       "asset": "dress-bubble.dat",
-      "sha256": "5c8b39be6ee4702180d5d87070df1b93ce7c5811e2653253a58a1d6d164240eb",
-      "size": 26526661
+      "sha256": "6f5c74fb6fd79a58c65b7523ef0008c7bb89d4c471a6806f7142c788c1fcfd7b",
+      "size": 26633909
     },
     "widget": {
       "asset": "dress-widget.dat",
-      "sha256": "29a960ff62ccec9fce5daec619d0904fba757df4dc6f22f3bb081700e90faedb",
-      "size": 13907317
+      "sha256": "b4b9701479b884e5cdb5ede2b917c4aff80eb31e23ea8883f1eceb75d53f5432",
+      "size": 13992789
     },
     "font": {
       "asset": "dress-font.dat",
-      "sha256": "7671590ac3386b5c15eb2e8edb6a2d439912c58c2e874aed8c78ff9591221ac8",
-      "size": 2245573
+      "sha256": "0063ea47565d5b4945c8cc0c95728b58decd797d800564c4661852339276522a",
+      "size": 2246725
     }
   }
 }
