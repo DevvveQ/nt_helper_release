@@ -82,6 +82,7 @@ jobs:
       tag: ${{ steps.tag.outputs.tag }}
       source_sha: ${{ steps.tag.outputs.source_sha }}
       build_timestamp: ${{ steps.tag.outputs.build_timestamp }}
+      root_pubkey_hex: ${{ steps.tag.outputs.root_pubkey_hex }}
     steps:
       # tag 里带构建日期与 commit 短 sha，方便 release 里回头查是谁编的。
       # 同一天对同一个 commit 重跑会撞 tag（比如上次构建抖动），撞了依次补
@@ -121,6 +122,7 @@ jobs:
             echo "tag=$TAG"
             echo "source_sha=$SOURCE_SHA"
             echo "build_timestamp=$(date +%s)"
+            echo "root_pubkey_hex=$NINEBIRD_ROOT_PUBKEY_HEX"
           } >> "$GITHUB_OUTPUT"
           if [ "$PREFLIGHT_ONLY" = "true" ]; then
             echo "preflight only: no Release created"
@@ -547,7 +549,7 @@ jobs:
       source_sha: ${{ needs.prepare.outputs.source_sha }}
       build_timestamp: ${{ needs.prepare.outputs.build_timestamp }}
       artifact_id: ${{ needs.dress.outputs.artifact_id }}
-      root_pubkey_hex: ${{ env.NINEBIRD_ROOT_PUBKEY_HEX }}
+      root_pubkey_hex: ${{ needs.prepare.outputs.root_pubkey_hex }}
     secrets: inherit
 
   retry-darwin-arm64-2:
@@ -565,7 +567,7 @@ jobs:
       source_sha: ${{ needs.prepare.outputs.source_sha }}
       build_timestamp: ${{ needs.prepare.outputs.build_timestamp }}
       artifact_id: ${{ needs.dress.outputs.artifact_id }}
-      root_pubkey_hex: ${{ env.NINEBIRD_ROOT_PUBKEY_HEX }}
+      root_pubkey_hex: ${{ needs.prepare.outputs.root_pubkey_hex }}
     secrets: inherit
 
   retry-darwin-arm64-3:
@@ -584,7 +586,7 @@ jobs:
       source_sha: ${{ needs.prepare.outputs.source_sha }}
       build_timestamp: ${{ needs.prepare.outputs.build_timestamp }}
       artifact_id: ${{ needs.dress.outputs.artifact_id }}
-      root_pubkey_hex: ${{ env.NINEBIRD_ROOT_PUBKEY_HEX }}
+      root_pubkey_hex: ${{ needs.prepare.outputs.root_pubkey_hex }}
     secrets: inherit
 
   # 汇总并公开同一套产物；只有正式发布更新稳定入口。
