@@ -1,0 +1,216 @@
+name: Retry darwin-arm64 build
+
+# 当主矩阵因 GitHub MacCloud 排队 15 分钟超时未能为 darwin-arm64 分配 runner 时，
+# 复用同一轮 prepare 产出的 draft 与 dress artifact 串行重试，不重复编译其余四端。
+
+on:
+  workflow_call:
+    inputs:
+      os:
+        required: true
+        type: string
+      tag:
+        required: true
+        type: string
+      source_sha:
+        required: true
+        type: string
+      build_timestamp:
+        required: true
+        type: string
+      artifact_id:
+        required: true
+        type: string
+      root_pubkey_hex:
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  actions: read
+
+env:
+  SOURCE_REPO: ${{ github.repository_owner }}/nt_helper
+  RELEASE_REPO: ${{ github.repository }}
+  NINEBIRD_ROOT_PUBKEY_HEX: ${{ inputs.root_pubkey_hex }}
+
+jobs:
+  build:
+    name: Retry darwin-arm64 (${{ inputs.os }})
+    runs-on: ${{ inputs.os }}
+    steps:
+      - name: Confirm darwin-arm64 is the missing asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          assets=$(gh release view "$TAG" --repo "$RELEASE_REPO" --json assets --jq '.assets[].name')
+          if printf '%s\n' "$assets" | grep -qx 'nt_helper-darwin-arm64.node'; then
+            echo "::error::darwin-arm64 is already present in draft $TAG; another platform failed in the primary matrix."
+            exit 1
+          fi
+
+      - name: Checkout nt_helper (private source)
+        uses: actions/checkout@v6
+        with:
+          repository: ${{ env.SOURCE_REPO }}
+          ref: ${{ inputs.source_sha }}
+          token: ${{ secrets.NT_HELPER_TOKEN }}
+          submodules: recursive
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Checkout public release tools
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          path: .release-tools
+          persist-credentials: false
+
+      - name: Download shared encrypted indexes from this attempt
+        uses: actions/download-artifact@v7
+        with:
+          artifact-ids: ${{ inputs.artifact_id }}
+          path: .dress-shared
+          merge-multiple: true
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: .release-tools/.node-version
+          architecture: arm64
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin
+
+      - name: Install NAPI CLI
+        run: npm install
+
+      - name: Build Release
+        shell: bash
+        env:
+          DRESS_KEY_SEED: ${{ inputs.source_sha }}
+          NT_HELPER_PACK_DRESS: '0'
+          WEQ_DRESS_KEYS: ${{ secrets.WEQ_DRESS_KEYS }}
+          BUILD_TIMESTAMP: ${{ inputs.build_timestamp }}
+          CARGO_BUILD_TARGET: aarch64-apple-darwin
+          AUTHORIZATION_OUTPUT_DIR: out
+          MACOSX_DEPLOYMENT_TARGET: '11.0'
+        run: |
+          set -euo pipefail
+          if ! npm run build -- --target aarch64-apple-darwin > "$RUNNER_TEMP/native-build.log" 2>&1; then
+            echo "::error::Native addon retry build failed; private diagnostics are not published."
+            exit 1
+          fi
+          if ! node scripts/build-authorization-helper.mjs > "$RUNNER_TEMP/helper-build.log" 2>&1; then
+            echo "::error::Native helper retry build failed; private diagnostics are not published."
+            exit 1
+          fi
+
+      - name: Test restricted native helper
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! cargo test --locked --target aarch64-apple-darwin -p weq-authorization-helper -j 2 > "$RUNNER_TEMP/helper-tests.log" 2>&1; then
+            echo "::error::Native helper synthetic tests failed; private diagnostics are not published."
+            exit 1
+          fi
+          if ! node --test scripts/build-authorization-helper.test.mjs > "$RUNNER_TEMP/helper-cli-tests.log" 2>&1; then
+            echo "::error::Helper build-mode guards failed; private diagnostics are not published."
+            exit 1
+          fi
+
+      - name: Stage binary
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          shopt -s nullglob
+          nodes=( *.node )
+          if [ ${#nodes[@]} -ne 1 ]; then
+            echo "::error::构建必须恰好产出一个 *.node"
+            exit 1
+          fi
+          cp "${nodes[0]}" "out/nt_helper-darwin-arm64.node"
+
+      - name: Harden, strip, seal, and audit binaries
+        shell: bash
+        env:
+          NINEBIRD_SIGNING_KEY: ${{ secrets.NINEBIRD_SIGNING_KEY }}
+          BUILD_TIMESTAMP: ${{ inputs.build_timestamp }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/symbols"
+          if ! node scripts/harden-binary.mjs "out/nt_helper-darwin-arm64.node" \
+            --debug-out "$RUNNER_TEMP/symbols/nt_helper-darwin-arm64.node.dSYM" \
+            --enforce \
+            --forbid SessionForNt \
+            --forbid ntp.aliyun.com \
+            --forbid msfwifi.3g.qq.com \
+            --forbid _libsecO3Sign \
+            --forbid gxh.material.qq.com \
+            --forbid iv6.gtimg.cn \
+            --forbid showv6.gtimg.cn \
+            --forbid NT_HELPER_DRESS_DIR \
+            --forbid NINEBIRD_DEV_LEASE \
+            --forbid .nbp_clock.bin \
+            > "$RUNNER_TEMP/harden-addon.log" 2>&1; then
+            echo "::error::Addon hardening/seal/audit failed; private diagnostics are not published."
+            exit 1
+          fi
+          helper="out/weq-authorization-helper-darwin-arm64"
+          if ! node scripts/harden-binary.mjs "$helper" \
+            --debug-out "$RUNNER_TEMP/symbols/$(basename "$helper").dSYM" \
+            --enforce \
+            > "$RUNNER_TEMP/harden-helper.log" 2>&1; then
+            echo "::error::Helper hardening/seal/audit failed; private diagnostics are not published."
+            exit 1
+          fi
+          node -e '
+            const fs = require("node:fs");
+            const crypto = require("node:crypto");
+            const [metaPath, helperPath] = process.argv.slice(1);
+            const data = fs.readFileSync(helperPath);
+            const meta = JSON.parse(fs.readFileSync(metaPath, "utf8"));
+            meta.authorization["darwin-arm64"].sha256 = crypto.createHash("sha256").update(data).digest("hex");
+            meta.authorization["darwin-arm64"].size = data.length;
+            fs.writeFileSync(metaPath, `${JSON.stringify(meta, null, 2)}\n`);
+          ' "out/authorization-darwin-arm64.json" "$helper"
+
+      - name: Verify native pair without elevation or QQ
+        shell: bash
+        env:
+          NBP_TRACE_STAGE: '1'
+        run: node .release-tools/scripts/verify-platform.mjs out darwin-arm64 "${{ inputs.build_timestamp }}"
+
+      - name: Verify addon reads the shared encrypted indexes
+        shell: bash
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          WEQ_DRESS_KEYS: ${{ secrets.WEQ_DRESS_KEYS }}
+        run: node .release-tools/scripts/verify-dress.mjs .dress-shared "$SOURCE_SHA" "out/nt_helper-darwin-arm64.node"
+
+      - name: Verify helper runtime dependencies (macOS)
+        shell: bash
+        run: |
+          set -euo pipefail
+          dependencies=$(otool -L "out/weq-authorization-helper-darwin-arm64" | tail -n +2 | awk '{print $1}')
+          if printf '%s\n' "$dependencies" | grep -Ev '^(/usr/lib/|/System/Library/)'; then
+            echo "::error::Helper dependency is outside macOS system libraries"
+            exit 1
+          fi
+
+      - name: Upload binary to draft release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          gh release upload "$TAG" \
+            "out/nt_helper-darwin-arm64.node" \
+            "out/weq-authorization-helper-darwin-arm64" \
+            "out/authorization-darwin-arm64.json" \
+            --repo "$RELEASE_REPO" --clobber

@@ -25,6 +25,7 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 env:
   SOURCE_REPO: ${{ github.repository_owner }}/nt_helper
@@ -530,11 +531,74 @@ jobs:
             --repo "$RELEASE_REPO" --clobber
           ls -lh out/dress-*.dat
 
+  # 当 GitHub MacCloud 排队超时导致主矩阵中仅 darwin-arm64 失败时，
+  # 在 macos-15 与 macos-latest 间串行重试，复用同一 draft 与 dress artifact。
+  retry-darwin-arm64-1:
+    needs: [prepare, dress, build]
+    if: >-
+      ${{ !inputs.preflight_only && always()
+        && needs.prepare.result == 'success'
+        && needs.dress.result == 'success'
+        && needs.build.result == 'failure' }}
+    uses: ./.github/workflows/retry-darwin-arm64.yml
+    with:
+      os: macos-15
+      tag: ${{ needs.prepare.outputs.tag }}
+      source_sha: ${{ needs.prepare.outputs.source_sha }}
+      build_timestamp: ${{ needs.prepare.outputs.build_timestamp }}
+      artifact_id: ${{ needs.dress.outputs.artifact_id }}
+      root_pubkey_hex: ${{ env.NINEBIRD_ROOT_PUBKEY_HEX }}
+    secrets: inherit
+
+  retry-darwin-arm64-2:
+    needs: [prepare, dress, build, retry-darwin-arm64-1]
+    if: >-
+      ${{ !inputs.preflight_only && always()
+        && needs.prepare.result == 'success'
+        && needs.dress.result == 'success'
+        && needs.build.result == 'failure'
+        && needs.retry-darwin-arm64-1.result == 'failure' }}
+    uses: ./.github/workflows/retry-darwin-arm64.yml
+    with:
+      os: macos-latest
+      tag: ${{ needs.prepare.outputs.tag }}
+      source_sha: ${{ needs.prepare.outputs.source_sha }}
+      build_timestamp: ${{ needs.prepare.outputs.build_timestamp }}
+      artifact_id: ${{ needs.dress.outputs.artifact_id }}
+      root_pubkey_hex: ${{ env.NINEBIRD_ROOT_PUBKEY_HEX }}
+    secrets: inherit
+
+  retry-darwin-arm64-3:
+    needs: [prepare, dress, build, retry-darwin-arm64-1, retry-darwin-arm64-2]
+    if: >-
+      ${{ !inputs.preflight_only && always()
+        && needs.prepare.result == 'success'
+        && needs.dress.result == 'success'
+        && needs.build.result == 'failure'
+        && needs.retry-darwin-arm64-1.result == 'failure'
+        && needs.retry-darwin-arm64-2.result == 'failure' }}
+    uses: ./.github/workflows/retry-darwin-arm64.yml
+    with:
+      os: macos-15
+      tag: ${{ needs.prepare.outputs.tag }}
+      source_sha: ${{ needs.prepare.outputs.source_sha }}
+      build_timestamp: ${{ needs.prepare.outputs.build_timestamp }}
+      artifact_id: ${{ needs.dress.outputs.artifact_id }}
+      root_pubkey_hex: ${{ env.NINEBIRD_ROOT_PUBKEY_HEX }}
+    secrets: inherit
+
   # 汇总并公开同一套产物；只有正式发布更新稳定入口。
   publish:
     name: Publish to nt_helper_release
-    needs: [prepare, dress, build]
-    if: ${{ !inputs.preflight_only }}
+    needs: [prepare, dress, build, retry-darwin-arm64-1, retry-darwin-arm64-2, retry-darwin-arm64-3]
+    if: >-
+      ${{ !inputs.preflight_only && always()
+        && needs.prepare.result == 'success'
+        && needs.dress.result == 'success'
+        && (needs.build.result == 'success'
+            || needs.retry-darwin-arm64-1.result == 'success'
+            || needs.retry-darwin-arm64-2.result == 'success'
+            || needs.retry-darwin-arm64-3.result == 'success') }}
     runs-on: ubuntu-latest
     steps:
       # 拿发布仓的 main，后面提交 latest.json 用。
