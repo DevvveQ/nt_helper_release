@@ -47,7 +47,28 @@ try {
     mark(`init-status:${initStatus}`);
     throw new Error('普通原生模块不可用');
   }
-  console.log(`已验证 ${platform} 的两个原生产物，仅查询构建信息，未安装服务或访问 QQ`);
+  mark('signing-smoke');
+  if (typeof addon.signRedBagRequest === 'function') {
+    const sig = addon.signRedBagRequest(Buffer.from('weq-release-smoke'));
+    if (!Buffer.isBuffer(sig) || sig.length !== 16) {
+      mark(`signing-smoke-len:${Buffer.isBuffer(sig) ? sig.length : 'invalid'}`);
+      throw new Error('签名接口冒烟异常');
+    }
+  }
+  if (typeof addon.signTuring === 'function') {
+    const out = addon.signTuring(
+      '{"smoke":1}',
+      'smoke-token',
+      '00112233445566778899aabbccddeeff',
+      '0123456789abcdef0123456789abcdef',
+      timestamp * 1000,
+    );
+    if (!out || typeof out.header !== 'string' || out.header.length < 20) {
+      mark('turing-smoke-invalid');
+      throw new Error('签名接口冒烟异常');
+    }
+  }
+  console.log(`已验证 ${platform} 的两个原生产物，仅查询构建信息与离线签名冒烟，未安装服务或访问 QQ`);
 } catch {
   // 公开 runner 不输出原生异常栈、私有源码片段或诊断日志，仅输出静态阶段码。
   console.error(`::error::原生产物冒烟失败（${stage}）；检查目标、同源时间戳与运行依赖，不发布本次构建。`);

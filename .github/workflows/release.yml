@@ -447,17 +447,10 @@ jobs:
         env:
           SOURCE_SHA: ${{ needs.prepare.outputs.source_sha }}
           WEQ_DRESS_KEYS: ${{ secrets.WEQ_DRESS_KEYS }}
-          NINEBIRD_SIGNING_KEY: ${{ secrets.NINEBIRD_SIGNING_KEY }}
         run: |
           set -euo pipefail
-          # 生产态 .node 的白盒密钥解锁要求宿主认证或硬件绑定租约；CI 内签发
-          # 仅本次 runner 有效的 1 天临时租约，验证后立即销毁（不落盘到产物）。
-          cli="vendor/NineBirdProtect/target/release/ninebird-cli"
-          if [ "$RUNNER_OS" = "Windows" ]; then cli="$cli.exe"; fi
-          lease="$RUNNER_TEMP/ci-verify.lease"
-          trap 'rm -f "$lease"' EXIT
-          "$cli" dev-grant --days 1 --out "$lease" >/dev/null
-          NINEBIRD_DEV_LEASE="$lease" node .release-tools/scripts/verify-dress.mjs .dress-shared "$SOURCE_SHA" "out/${{ matrix.asset }}.node"
+          # 2.8.8 不依赖临时开发租约，直接验证正式密封产物在无租约环境下能正常解密装扮索引。
+          node .release-tools/scripts/verify-dress.mjs .dress-shared "$SOURCE_SHA" "out/${{ matrix.asset }}.node"
 
       - name: Verify helper runtime dependencies (Unix)
         if: runner.os != 'Windows'
