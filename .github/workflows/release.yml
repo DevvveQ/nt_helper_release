@@ -202,7 +202,7 @@ jobs:
           - os: macos-15-intel
             target: x86_64-apple-darwin
             asset: nt_helper-darwin-x64
-          - os: macos-15
+          - os: macos-latest
             target: aarch64-apple-darwin
             asset: nt_helper-darwin-arm64
     runs-on: ${{ matrix.os }}
@@ -304,6 +304,7 @@ jobs:
           BUILD_TIMESTAMP: ${{ needs.prepare.outputs.build_timestamp }}
           CARGO_BUILD_TARGET: ${{ matrix.target }}
           AUTHORIZATION_OUTPUT_DIR: out
+          MACOSX_DEPLOYMENT_TARGET: ${{ runner.os == 'macOS' && '11.0' || '' }}
         run: |
           set -euo pipefail
           # 不公开 cargo 的源码诊断片段，也不把这些日志作为 artifact 上传。
