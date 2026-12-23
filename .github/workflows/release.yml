@@ -205,7 +205,7 @@ jobs:
           - os: macos-15-intel
             target: x86_64-apple-darwin
             asset: nt_helper-darwin-x64
-          - os: macos-latest
+          - os: macos-15
             target: aarch64-apple-darwin
             asset: nt_helper-darwin-arm64
     runs-on: ${{ matrix.os }}
@@ -539,17 +539,18 @@ jobs:
           ls -lh out/dress-*.dat
 
   # 构建机排队超时后，仅重试草稿内尚未齐备的 macOS 架构。
-  # 每轮检查同一个草稿，沿用原始提交、构建时间与加密索引。
+  # 构建机未接单时，整个矩阵可能只返回 skipped。依赖就绪且构建未成功时检查草稿，
+  # 只允许补齐缺少的 Mac 目标，沿用原始提交、构建时间与加密索引。
   retry-darwin-1:
     needs: [prepare, dress, build]
     if: >-
       ${{ always() && !inputs.preflight_only
         && needs.prepare.result == 'success'
         && needs.dress.result == 'success'
-        && (needs.build.result == 'failure' || needs.build.result == 'cancelled') }}
+        && needs.build.result != 'success' }}
     uses: ./.github/workflows/retry-darwin.yml
     with:
-      os: macos-15
+      os: macos-latest
       tag: ${{ needs.prepare.outputs.tag }}
       source_sha: ${{ needs.prepare.outputs.source_sha }}
       build_timestamp: ${{ needs.prepare.outputs.build_timestamp }}
@@ -563,11 +564,11 @@ jobs:
       ${{ always() && !inputs.preflight_only
         && needs.prepare.result == 'success'
         && needs.dress.result == 'success'
-        && (needs.build.result == 'failure' || needs.build.result == 'cancelled')
-        && (needs.retry-darwin-1.result == 'failure' || needs.retry-darwin-1.result == 'cancelled') }}
+        && needs.build.result != 'success'
+        && needs.retry-darwin-1.result != 'success' }}
     uses: ./.github/workflows/retry-darwin.yml
     with:
-      os: macos-latest
+      os: macos-15
       tag: ${{ needs.prepare.outputs.tag }}
       source_sha: ${{ needs.prepare.outputs.source_sha }}
       build_timestamp: ${{ needs.prepare.outputs.build_timestamp }}
@@ -581,12 +582,12 @@ jobs:
       ${{ always() && !inputs.preflight_only
         && needs.prepare.result == 'success'
         && needs.dress.result == 'success'
-        && (needs.build.result == 'failure' || needs.build.result == 'cancelled')
-        && (needs.retry-darwin-1.result == 'failure' || needs.retry-darwin-1.result == 'cancelled')
-        && (needs.retry-darwin-2.result == 'failure' || needs.retry-darwin-2.result == 'cancelled') }}
+        && needs.build.result != 'success'
+        && needs.retry-darwin-1.result != 'success'
+        && needs.retry-darwin-2.result != 'success' }}
     uses: ./.github/workflows/retry-darwin.yml
     with:
-      os: macos-15
+      os: macos-latest
       tag: ${{ needs.prepare.outputs.tag }}
       source_sha: ${{ needs.prepare.outputs.source_sha }}
       build_timestamp: ${{ needs.prepare.outputs.build_timestamp }}
