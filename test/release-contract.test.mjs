@@ -36,3 +36,18 @@ test('公开 runner 的助手测试不打印私有源码诊断，失败仍阻断
   assert.doesNotMatch(workflow, /\| tee "\$RUNNER_TEMP\/helper/);
   assert.match(workflow, /synthetic tests failed; private diagnostics are not published\.["\s]+exit 1/);
 });
+
+test('正式构建和重试只向验收步骤提供短期授权并在上传前清理', () => {
+  for (const name of ['release', 'retry-darwin-arm64']) {
+    const workflow = readFileSync(new URL(`../.github/workflows/${name}.yml`, import.meta.url), 'utf8');
+    const grant = workflow.indexOf('--test-lease "$RUNNER_TEMP/weq-smoke.lease"');
+    const probe = workflow.indexOf('scripts/verify-platform.mjs', grant);
+    const dress = workflow.indexOf('NINEBIRD_DEV_LEASE="$RUNNER_TEMP/weq-smoke.lease" node', probe);
+    const cleanup = workflow.indexOf('Remove temporary runner authorization', dress);
+    const upload = workflow.indexOf('gh release upload', cleanup);
+    assert.ok(grant >= 0 && grant < probe && probe < dress && dress < cleanup && cleanup < upload, name);
+    assert.match(workflow.slice(probe, dress), /verify-platform\.mjs .*weq-smoke\.lease/);
+    assert.match(workflow.slice(cleanup, upload), /if: always\(\)[\s\S]*rmSync.*weq-smoke\.lease/);
+    assert.doesNotMatch(workflow.slice(probe, cleanup), /NINEBIRD_SIGNING_KEY/);
+  }
+});

@@ -60,3 +60,7 @@ node --test test/*.test.mjs
 ```
 
 测试只使用合成字节和元数据，不加载真实原生组件，不需要凭据或网络。`scripts/verify-platform.mjs` 用于 runner 上查询真实二进制，`scripts/stage-manifest.mjs` 用于发布前的完整资产汇总；不得用合成测试替代平台编译或系统安装验收。
+
+## 宿主授权验收
+
+正式构建和 macOS 重试均在密封步骤为当前 runner 签发一天有效的临时授权。验收先检查普通 Node 直接调用受保护功能会被拒绝，再验证授权生效和移除后的行为。同一份临时授权用于离线读取配套装扮索引。授权文件仅保存在 runner 的临时目录，验收结束或失败都执行清理，不进入分发目录。配套的私有源码需要支持 `--test-lease` 与 `getBuildInfo().hostAuthorization`。

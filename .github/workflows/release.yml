@@ -403,6 +403,7 @@ jobs:
           # 不公开 cargo/审计的私有源码路径或符号细节；调试符号仅留在 $RUNNER_TEMP。
           if ! node scripts/harden-binary.mjs "out/${{ matrix.asset }}.node" \
             --debug-out "$RUNNER_TEMP/symbols/${{ matrix.asset }}.node.$ext" \
+            --test-lease "$RUNNER_TEMP/weq-smoke.lease" \
             --enforce \
             --forbid SessionForNt \
             --forbid ntp.aliyun.com \
@@ -444,7 +445,7 @@ jobs:
           NBP_TRACE_STAGE: '1'
         run: |
           platform="${{ matrix.asset }}"
-          node .release-tools/scripts/verify-platform.mjs out "${platform#nt_helper-}" "${{ needs.prepare.outputs.build_timestamp }}"
+          node .release-tools/scripts/verify-platform.mjs out "${platform#nt_helper-}" "${{ needs.prepare.outputs.build_timestamp }}" "$RUNNER_TEMP/weq-smoke.lease"
 
       - name: Verify addon reads the shared encrypted indexes
         shell: bash
@@ -453,8 +454,12 @@ jobs:
           WEQ_DRESS_KEYS: ${{ secrets.WEQ_DRESS_KEYS }}
         run: |
           set -euo pipefail
-          # 2.8.8 不依赖临时开发租约，直接验证正式密封产物在无租约环境下能正常解密装扮索引。
-          node .release-tools/scripts/verify-dress.mjs .dress-shared "$SOURCE_SHA" "out/${{ matrix.asset }}.node"
+          NINEBIRD_DEV_LEASE="$RUNNER_TEMP/weq-smoke.lease" node .release-tools/scripts/verify-dress.mjs .dress-shared "$SOURCE_SHA" "out/${{ matrix.asset }}.node"
+
+      - name: Remove temporary runner authorization
+        if: always()
+        shell: bash
+        run: node -e "require('node:fs').rmSync(require('node:path').join(process.env.RUNNER_TEMP, 'weq-smoke.lease'), {force:true})"
 
       - name: Verify helper runtime dependencies (Unix)
         if: runner.os != 'Windows'

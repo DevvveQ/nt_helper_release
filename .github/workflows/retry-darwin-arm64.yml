@@ -145,6 +145,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/symbols"
           if ! node scripts/harden-binary.mjs "out/nt_helper-darwin-arm64.node" \
             --debug-out "$RUNNER_TEMP/symbols/nt_helper-darwin-arm64.node.dSYM" \
+            --test-lease "$RUNNER_TEMP/weq-smoke.lease" \
             --enforce \
             --forbid SessionForNt \
             --forbid ntp.aliyun.com \
@@ -183,14 +184,19 @@ jobs:
         shell: bash
         env:
           NBP_TRACE_STAGE: '1'
-        run: node .release-tools/scripts/verify-platform.mjs out darwin-arm64 "${{ inputs.build_timestamp }}"
+        run: node .release-tools/scripts/verify-platform.mjs out darwin-arm64 "${{ inputs.build_timestamp }}" "$RUNNER_TEMP/weq-smoke.lease"
 
       - name: Verify addon reads the shared encrypted indexes
         shell: bash
         env:
           SOURCE_SHA: ${{ inputs.source_sha }}
           WEQ_DRESS_KEYS: ${{ secrets.WEQ_DRESS_KEYS }}
-        run: node .release-tools/scripts/verify-dress.mjs .dress-shared "$SOURCE_SHA" "out/nt_helper-darwin-arm64.node"
+        run: NINEBIRD_DEV_LEASE="$RUNNER_TEMP/weq-smoke.lease" node .release-tools/scripts/verify-dress.mjs .dress-shared "$SOURCE_SHA" "out/nt_helper-darwin-arm64.node"
+
+      - name: Remove temporary runner authorization
+        if: always()
+        shell: bash
+        run: node -e "require('node:fs').rmSync(require('node:path').join(process.env.RUNNER_TEMP, 'weq-smoke.lease'), {force:true})"
 
       - name: Verify helper runtime dependencies (macOS)
         shell: bash
