@@ -161,11 +161,11 @@ jobs:
           DRESS_KEY_SEED: ${{ needs.prepare.outputs.source_sha }}
         run: |
           set -euo pipefail
-          if ! cargo test --locked -p nt-helper-dress-pack -j 2 > "$RUNNER_TEMP/dress-tests.log" 2>&1; then
+          if ! cargo test --locked --manifest-path dress-packer/Cargo.toml --target-dir target -j 2 > "$RUNNER_TEMP/dress-tests.log" 2>&1; then
             echo "::error::Private dress packer tests failed; diagnostics are not published."
             exit 1
           fi
-          if ! cargo run --locked --release -p nt-helper-dress-pack -j 2 -- resources/dress .dress-shared > "$RUNNER_TEMP/dress-pack.log" 2>&1; then
+          if ! cargo run --locked --release --manifest-path dress-packer/Cargo.toml --target-dir target -j 2 -- resources/dress .dress-shared > "$RUNNER_TEMP/dress-pack.log" 2>&1; then
             echo "::error::Dress packing failed; private diagnostics are not published."
             exit 1
           fi

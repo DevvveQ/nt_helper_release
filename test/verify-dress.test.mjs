@@ -136,7 +136,11 @@ test('发布任务只加工一次，所有平台禁用加工并校验同一 arti
     'utf8',
   );
   assert.equal(
-    (workflow.match(/cargo run --locked --release -p nt-helper-dress-pack/g) ?? []).length,
+    (
+      workflow.match(
+        /cargo run --locked --release --manifest-path dress-packer\/Cargo\.toml --target-dir target/g,
+      ) ?? []
+    ).length,
     1,
   );
   assert.match(workflow, /needs: \[prepare, dress\]/);

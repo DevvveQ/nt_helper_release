@@ -20,7 +20,7 @@ pnpm native:fetch --check  # 只比对本地与远端，不改文件
 
 ## 装扮单次加工
 
-同一 `Release` 内先固定私有源码 commit，由独立的 `dress` job 调用源码工作区内的 `nt-helper-dress-pack`，只压缩、加密一套三类索引。新工作流要求指定的源码 commit 已包含该内部工具。
+同一 `Release` 内先固定私有源码 commit，由独立的 `dress` job 调用源码内独立的 `dress-packer` 工具（`nt-helper-dress-pack`），只压缩、加密一套三类索引。新工作流要求指定的源码 commit 已包含该独立工具。
 
 五个平台使用同一 `DRESS_KEY_SEED`，设置 `NT_HELPER_PACK_DRESS=0` 只嵌入派生密钥，不再重复加工。继续使用原有 NTDR v1、Brotli q9 和 AES-256-CBC，不取消加密或 commit 配套关系。
 
