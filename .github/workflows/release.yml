@@ -538,16 +538,16 @@ jobs:
             --repo "$RELEASE_REPO" --clobber
           ls -lh out/dress-*.dat
 
-  # 当 GitHub MacCloud 排队超时导致主矩阵中仅 darwin-arm64 失败/被取消时，
-  # 在 macos-15 与 macos-latest 间串行重试，复用同一 draft 与 dress artifact。
-  retry-darwin-arm64-1:
+  # 构建机排队超时后，仅重试草稿内尚未齐备的 macOS 架构。
+  # 每轮检查同一个草稿，沿用原始提交、构建时间与加密索引。
+  retry-darwin-1:
     needs: [prepare, dress, build]
     if: >-
       ${{ always() && !inputs.preflight_only
         && needs.prepare.result == 'success'
         && needs.dress.result == 'success'
         && (needs.build.result == 'failure' || needs.build.result == 'cancelled') }}
-    uses: ./.github/workflows/retry-darwin-arm64.yml
+    uses: ./.github/workflows/retry-darwin.yml
     with:
       os: macos-15
       tag: ${{ needs.prepare.outputs.tag }}
@@ -557,15 +557,15 @@ jobs:
       root_pubkey_hex: ${{ needs.prepare.outputs.root_pubkey_hex }}
     secrets: inherit
 
-  retry-darwin-arm64-2:
-    needs: [prepare, dress, build, retry-darwin-arm64-1]
+  retry-darwin-2:
+    needs: [prepare, dress, build, retry-darwin-1]
     if: >-
       ${{ always() && !inputs.preflight_only
         && needs.prepare.result == 'success'
         && needs.dress.result == 'success'
         && (needs.build.result == 'failure' || needs.build.result == 'cancelled')
-        && (needs.retry-darwin-arm64-1.result == 'failure' || needs.retry-darwin-arm64-1.result == 'cancelled') }}
-    uses: ./.github/workflows/retry-darwin-arm64.yml
+        && (needs.retry-darwin-1.result == 'failure' || needs.retry-darwin-1.result == 'cancelled') }}
+    uses: ./.github/workflows/retry-darwin.yml
     with:
       os: macos-latest
       tag: ${{ needs.prepare.outputs.tag }}
@@ -575,16 +575,16 @@ jobs:
       root_pubkey_hex: ${{ needs.prepare.outputs.root_pubkey_hex }}
     secrets: inherit
 
-  retry-darwin-arm64-3:
-    needs: [prepare, dress, build, retry-darwin-arm64-1, retry-darwin-arm64-2]
+  retry-darwin-3:
+    needs: [prepare, dress, build, retry-darwin-1, retry-darwin-2]
     if: >-
       ${{ always() && !inputs.preflight_only
         && needs.prepare.result == 'success'
         && needs.dress.result == 'success'
         && (needs.build.result == 'failure' || needs.build.result == 'cancelled')
-        && (needs.retry-darwin-arm64-1.result == 'failure' || needs.retry-darwin-arm64-1.result == 'cancelled')
-        && (needs.retry-darwin-arm64-2.result == 'failure' || needs.retry-darwin-arm64-2.result == 'cancelled') }}
-    uses: ./.github/workflows/retry-darwin-arm64.yml
+        && (needs.retry-darwin-1.result == 'failure' || needs.retry-darwin-1.result == 'cancelled')
+        && (needs.retry-darwin-2.result == 'failure' || needs.retry-darwin-2.result == 'cancelled') }}
+    uses: ./.github/workflows/retry-darwin.yml
     with:
       os: macos-15
       tag: ${{ needs.prepare.outputs.tag }}
@@ -597,15 +597,15 @@ jobs:
   # 汇总并公开同一套产物；只有正式发布更新稳定入口。
   publish:
     name: Publish to nt_helper_release
-    needs: [prepare, dress, build, retry-darwin-arm64-1, retry-darwin-arm64-2, retry-darwin-arm64-3]
+    needs: [prepare, dress, build, retry-darwin-1, retry-darwin-2, retry-darwin-3]
     if: >-
       ${{ always() && !inputs.preflight_only
         && needs.prepare.result == 'success'
         && needs.dress.result == 'success'
         && (needs.build.result == 'success'
-            || needs.retry-darwin-arm64-1.result == 'success'
-            || needs.retry-darwin-arm64-2.result == 'success'
-            || needs.retry-darwin-arm64-3.result == 'success') }}
+            || needs.retry-darwin-1.result == 'success'
+            || needs.retry-darwin-2.result == 'success'
+            || needs.retry-darwin-3.result == 'success') }}
     runs-on: ubuntu-latest
     steps:
       # 拿发布仓的 main，后面提交 latest.json 用。
@@ -730,7 +730,7 @@ jobs:
 
   cleanup-shared:
     name: Remove temporary encrypted indexes
-    needs: [dress, build, retry-darwin-arm64-1, retry-darwin-arm64-2, retry-darwin-arm64-3, publish]
+    needs: [dress, build, retry-darwin-1, retry-darwin-2, retry-darwin-3, publish]
     if: always() && needs.dress.outputs.artifact_id != ''
     runs-on: ubuntu-latest
     permissions:
@@ -746,7 +746,7 @@ jobs:
   # 推送仍可能失败，不能根据整个 publish job 的结果判断是否可以删除。
   cleanup-draft:
     name: Clean up draft on failure
-    needs: [prepare, build, retry-darwin-arm64-1, retry-darwin-arm64-2, retry-darwin-arm64-3, publish]
+    needs: [prepare, build, retry-darwin-1, retry-darwin-2, retry-darwin-3, publish]
     if: always() && !inputs.preflight_only && needs.prepare.result == 'success' && needs.publish.result != 'success'
     runs-on: ubuntu-latest
     steps:

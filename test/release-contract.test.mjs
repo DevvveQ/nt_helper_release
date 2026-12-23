@@ -38,7 +38,7 @@ test('公开 runner 的助手测试不打印私有源码诊断，失败仍阻断
 });
 
 test('正式构建和重试只向验收步骤提供短期授权并在上传前清理', () => {
-  for (const name of ['release', 'retry-darwin-arm64']) {
+  for (const name of ['release', 'retry-darwin']) {
     const workflow = readFileSync(new URL(`../.github/workflows/${name}.yml`, import.meta.url), 'utf8');
     const grant = workflow.indexOf('--test-lease "$RUNNER_TEMP/weq-smoke.lease"');
     const probe = workflow.indexOf('scripts/verify-platform.mjs', grant);
