@@ -7,7 +7,9 @@ export function checkWindowsImports(report, helper = false) {
     throw new Error('Missing Windows import inspection');
   if (/\bvertdll\.dll\b/i.test(report))
     throw new Error('Windows synchronization must not import enclave-only vertdll.dll');
-  if (helper && /(VCRUNTIME|MSVCP|libssl|libcrypto|sqlite|node\.dll|electron)/i.test(report))
+  if (/\b(VCRUNTIME|MSVCP|CONCRT)[\w.-]*\.dll\b/i.test(report))
+    throw new Error('Windows binary must statically link MSVC CRT (unexpected VCRUNTIME/MSVCP/CONCRT import)');
+  if (helper && /(libssl|libcrypto|sqlite|node\.dll|electron)/i.test(report))
     throw new Error('Helper contains an unexpected runtime dependency');
 }
 

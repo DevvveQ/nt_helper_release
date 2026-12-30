@@ -308,6 +308,7 @@ jobs:
           CARGO_BUILD_TARGET: ${{ matrix.target }}
           AUTHORIZATION_OUTPUT_DIR: out
           MACOSX_DEPLOYMENT_TARGET: ${{ runner.os == 'macOS' && '11.0' || '' }}
+          RUSTFLAGS: ${{ runner.os == 'Windows' && '-C target-feature=+crt-static' || '' }}
         run: |
           set -euo pipefail
           # 不公开 cargo 的源码诊断片段，也不把这些日志作为 artifact 上传。
